@@ -6,10 +6,17 @@ on:
     paths:
       - 'workers/contact/**'
       - '.github/workflows/deploy-worker.yml'
+  pull_request:
+    paths:
+      - 'workers/contact/**'
+      - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,6 +33,24 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/contact
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: workers/contact/package-lock.json
+
+      - run: npm ci
 
       - uses: cloudflare/wrangler-action@v3
         with:
